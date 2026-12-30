@@ -1,3 +1,4 @@
+import { hostedChat, isHosted } from '../ai/providers/hosted.js';
 import axios from 'axios';
 import { getConfig } from './config.js';
 
@@ -127,7 +128,11 @@ export async function callLLM(
   userMessage: string,
   jsonFormat: boolean = false
 ): Promise<string> {
-  const { provider } = getConfig();
+  const { provider, hostedModel } = getConfig();
+
+  if (isHosted(provider)) {
+    return hostedChat(provider, hostedModel).chat(systemMessage, userMessage, jsonFormat);
+  }
 
   if (provider === 'gemini') {
     return callGemini(systemMessage, userMessage, jsonFormat);

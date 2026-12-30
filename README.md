@@ -1,6 +1,6 @@
 # PromptVault CLI (`pv`)
 
-A terminal-first version control and AI-evaluation system for LLM prompts, with support for local Ollama models or the Gemini API.
+A terminal-first version control and AI-evaluation system for LLM prompts, with support for Ollama and hosted chat models.
 
 ![Node.js](https://img.shields.io/badge/Node.js-18+-black?logo=node.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)
@@ -12,7 +12,7 @@ PromptVault is designed for local control. There is no PromptVault cloud backend
 - **Storage**: All prompts, versions, and configurations are stored as a local SQLite database at `~/.promptvault/vault.db` using Node's ultra-fast native `node:sqlite` module. 
 - **Configuration**: Provider settings, API keys, and preferences are kept locally in `~/.promptvault/config.json`.
 - **SSRF Protection**: Importing prompts via URL prevents resolution to local or private IPs.
-- **AI Processing**: LLM API calls are made directly from your machine to the configured provider, either Ollama or Gemini.
+- **AI Processing**: LLM API calls are made directly from your machine to the configured provider, selected in `pv config`.
 
 ## Prerequisites
 
@@ -79,6 +79,19 @@ This interactive prompt now lets you choose and configure the AI provider Prompt
 It now supports both local and cloud providers:
 - **Ollama**: scans your machine, recommends a model, and can pull it locally
 - **Gemini API**: asks for your Gemini model and API key, then uses Gemini for analysis and other AI-backed commands
+- **OpenAI, Groq or Deftrouter**: select a provider and enter a chat model your account supports.
+  Set the corresponding variable in the shell running `pv`. These keys are never saved to the vault.
+
+| Provider | Environment variable | Suggested model |
+| --- | --- | --- |
+| OpenAI | `OPENAI_API_KEY` | `gpt-4o-mini` |
+| Groq | `GROQ_API_KEY` | `llama-3.3-70b-versatile` |
+| Deftrouter | `DEFTROUTER_API_KEY` | `gpt-6.3-astra` |
+
+Hosted AI commands send prompt contents to the selected service and can incur charges.
+For analysis, choose a
+model that follows JSON instructions. PromptVault parses the response locally.
+Run `npm run build && node --test scripts/hosted-chat.test.mjs` for an offline provider check.
 
 To inspect the active setup later:
 ```bash

@@ -2,10 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 
-export type LlmProvider = 'ollama' | 'gemini';
+import { hosted, HostedProvider, isHosted } from '../ai/providers/hosted.js';
+
+export type LlmProvider = 'ollama' | 'gemini' | HostedProvider;
 
 export interface Config {
   provider: LlmProvider;
+  hostedModel: string;
   ollamaModel: string;
   ollamaUrl: string;
   geminiModel: string;
@@ -21,6 +24,7 @@ const FILE_MODE = 0o600;
 
 const DEFAULT_CONFIG: Config = {
   provider: 'ollama',
+  hostedModel: '',
   ollamaModel: '',
   ollamaUrl: 'http://localhost:11434',
   geminiModel: 'gemini-2.5-flash',
@@ -102,7 +106,7 @@ export function getConfig(): Config {
       delete parsed.model;
     }
 
-    if (parsed.provider !== 'ollama' && parsed.provider !== 'gemini') {
+    if (parsed.provider !== 'ollama' && parsed.provider !== 'gemini' && !isHosted(parsed.provider)) {
       parsed.provider = parsed.geminiApiKey ? 'gemini' : 'ollama';
     }
 
@@ -144,6 +148,9 @@ export function getProvider(): LlmProvider {
 
 export function isAiConfigured(): boolean {
   const config = getConfig();
+  if (isHosted(config.provider)) {
+    return Boolean(config.hostedModel && process.env[hosted[config.provider].key]?.trim());
+  }
   if (config.provider === 'gemini') {
     return Boolean(config.geminiApiKey && config.geminiModel);
   }

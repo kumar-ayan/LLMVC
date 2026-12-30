@@ -4,6 +4,7 @@ import ora from 'ora';
 import os from 'os';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
+import { hosted, isHosted } from '../ai/providers/hosted.js';
 import { Config, getConfig, saveConfig } from '../utils/config.js';
 import { sanitizeForTerminal } from '../utils/terminal.js';
 
@@ -257,6 +258,11 @@ export async function configCommand(options: { show?: boolean }) {
     console.log(`  Ollama Host:  ${chalk.cyan(sanitizeForTerminal(current.ollamaUrl))}`);
     console.log(`  Gemini Model: ${chalk.cyan(sanitizeForTerminal(current.geminiModel || '(not set)'))}`);
     console.log(`  Gemini Key:   ${chalk.cyan(current.geminiApiKey ? '(set)' : '(not set)')}`);
+    if (isHosted(current.provider)) {
+      const { name, key } = hosted[current.provider];
+      console.log(`  ${name} Model: ${sanitizeForTerminal(current.hostedModel)}`);
+      console.log(`  ${key}: ${process.env[key]?.trim() ? '(set)' : '(not set)'}`);
+    }
     console.log(`  Default Tags: ${chalk.cyan(sanitizeForTerminal(current.defaultTags.join(', ') || '(none)'))}`);
     console.log(`  Auto-analyze: ${chalk.cyan(current.autoAnalyze ? 'Yes' : 'No')}`);
     console.log('');
@@ -271,12 +277,28 @@ export async function configCommand(options: { show?: boolean }) {
       default: current.provider,
       choices: [
         { name: 'Ollama (local model on this machine)', value: 'ollama' },
-        { name: 'Gemini API (cloud model via API key)', value: 'gemini' }
+        { name: 'Gemini API (cloud model via API key)', value: 'gemini' },
+        ...Object.entries(hosted).map(([value, { name, key }]) => ({
+          name: `${name} (cloud, uses ${key})`, value
+        }))
       ]
     }
   ]);
 
   try {
+    const provider: unknown = answers.provider;
+    if (isHosted(provider)) {
+      const { name, url, key, model } = hosted[provider];
+      console.log(`AI commands will send prompts to ${url} using ${key}. Usage may incur charges.`);
+      const selection = await inquirer.prompt([{
+        type: 'input', name: 'model', message: `${name} chat model:`,
+        default: (current.provider === provider && current.hostedModel) || model,
+        validate: (input: string) => isValidModelName(input.trim()) || 'Invalid model name.'
+      }]);
+      saveConfig({ provider, hostedModel: selection.model.trim(), autoAnalyze: false });
+      console.log(`Saved. Set ${key} in your environment before running AI commands.`);
+      return;
+    }
     const newConfig = answers.provider === 'gemini'
       ? await configureGemini(current)
       : await configureOllama(current);

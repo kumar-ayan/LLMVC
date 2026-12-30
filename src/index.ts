@@ -20,6 +20,7 @@ import { searchCommand } from './commands/search.js';
 import { importCommand } from './commands/importCmd.js';
 import { statsCommand } from './commands/statsCmd.js';
 import { duplicateCommand } from './commands/duplicateCmd.js';
+import { hosted, isHosted } from './ai/providers/hosted.js';
 import { getProvider, isAiConfigured } from './utils/config.js';
 
 const program = new Command();
@@ -33,7 +34,9 @@ function requireAiProvider(action: (...args: any[]) => void) {
   return async (...args: any[]) => {
     if (!isAiConfigured()) {
       const provider = getProvider();
-      const setupHint = provider === 'gemini'
+      const setupHint = isHosted(provider)
+        ? `Set ${hosted[provider].key} and choose a model with pv config.`
+        : provider === 'gemini'
         ? 'Run pv config to add your Gemini API key and model.'
         : 'Run pv config to choose or download an Ollama model.';
 
